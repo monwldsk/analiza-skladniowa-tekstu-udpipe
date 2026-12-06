@@ -1,0 +1,1390 @@
+<!doctype html>
+<html lang="pl">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Analiza składniowa tekstu (zdania i syntagmy) | Cyfrowa analiza literatury</title>
+    <meta name="description"
+        content="Prosty interfejs wykorzystujący API UDPipe do analizy polskich tekstów, segmentacji regułowej i opracowania wyników." />
+    <meta name="application-name" content="Analiza składniowa tekstu" />
+
+    <style>
+        :root {
+            --navy: #06245c;
+            --navy-2: #0a336f;
+            --blue: #1f66e5;
+            --blue-2: #4b87f2;
+            --blue-soft: #edf5ff;
+            --blue-soft-2: #f7fbff;
+            --text: #173054;
+            --muted: #6f819d;
+            --line: #d9e6f7;
+            --surface: rgba(255, 255, 255, 0.92);
+            --shadow: 0 18px 50px rgba(28, 68, 126, 0.09);
+            --radius-xl: 30px;
+            --radius-lg: 22px;
+            --radius-md: 15px;
+            --max-width: 1240px;
+            --serif: Georgia, "Times New Roman", serif;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        html {
+            scroll-behavior: smooth;
+        }
+
+        body {
+            margin: 0;
+            color: var(--text);
+            font-family:
+                Inter,
+                ui-sans-serif,
+                system-ui,
+                -apple-system,
+                BlinkMacSystemFont,
+                "Segoe UI",
+                sans-serif;
+            line-height: 1.55;
+            min-height: 100vh;
+            background: radial-gradient(circle at 78% 8%, rgba(54, 118, 227, 0.1), transparent 22%),
+                radial-gradient(circle at 12% 18%, rgba(79, 139, 239, 0.06), transparent 24%),
+                linear-gradient(180deg, #fbfdff 0%, #f8fbff 45%, #fbfdff 100%);
+        }
+
+        a {
+            color: var(--blue);
+            text-underline-offset: 3px;
+        }
+
+        main,
+        .topbar {
+            width: min(var(--max-width), calc(100% - 36px));
+            margin: auto;
+        }
+
+        .topbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+            padding: 22px 0;
+            border-bottom: 1px solid var(--line);
+            font-size: 13px;
+        }
+
+        .brand {
+            font-weight: bold;
+            color: var(--blue);
+            text-decoration: none;
+        }
+
+        .topbar nav {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px;
+        }
+
+        .topbar nav a {
+            text-decoration: none;
+            color: var(--navy-2);
+        }
+
+        .hero {
+            margin: 20px 0;
+        }
+
+        .eyebrow,
+        .section-kicker {
+            font-size: 12px;
+            font-weight: 800;
+            letter-spacing: 0.22em;
+            text-transform: uppercase;
+            color: var(--blue);
+        }
+
+        h1,
+        h2,
+        h3 {
+            font-family: var(--serif);
+            color: var(--navy);
+        }
+
+        h1 {
+            font-size: clamp(48px, 6.1vw, 82px);
+            line-height: 0.98;
+            letter-spacing: -0.055em;
+            margin: 12px 0;
+        }
+
+        h1 .accent {
+            display: block;
+            color: var(--blue);
+            font-size: 0.52em;
+            letter-spacing: -0.035em;
+            line-height: 1.08;
+            margin-top: 8px;
+        }
+
+        .hero-lead {
+            font: clamp(18px, 2vw, 22px) / 1.45 var(--serif);
+            color: #2e4e79;
+            margin: 20px 0 14px;
+        }
+
+        .tag {
+            display: inline-flex;
+            align-items: center;
+            border-radius: 999px;
+            background: #edf4ff;
+            color: var(--blue);
+            font-size: 10px;
+            font-weight: 800;
+            letter-spacing: 0.045em;
+            text-transform: uppercase;
+            padding: 7px 10px;
+        }
+
+        .tag.violet {
+            background: #f4ecff;
+            color: #8244bc;
+        }
+
+        .hero-visual {
+            padding: 24px;
+            border: 1px solid var(--line);
+            border-radius: var(--radius-xl);
+            background: linear-gradient(145deg, #fff, #f4f9ff);
+            box-shadow: var(--shadow);
+        }
+
+        .hero-visual svg {
+            display: block;
+            width: 100%;
+            height: auto;
+        }
+
+        .hero-caption {
+            color: #526b8f;
+            font-size: 12px;
+            text-align: center;
+            margin: 8px 0 0;
+        }
+
+        h2 {
+            font-size: clamp(25px, 3vw, 34px);
+            line-height: 1.12;
+            letter-spacing: -0.035em;
+            margin: 8px 0 14px;
+        }
+
+        h3 {
+            font-size: 21px;
+            margin: 16px 0 7px;
+        }
+
+        p {
+            margin: 8px 0;
+        }
+
+        .panel {
+            background: var(--surface);
+            border: 1px solid var(--line);
+            border-radius: var(--radius-lg);
+            padding: clamp(18px, 3vw, 32px);
+            margin: 18px 0;
+            box-shadow: 0 12px 32px rgba(32, 77, 140, 0.055);
+        }
+
+        .muted,
+        small {
+            color: #526b8f;
+        }
+
+        textarea {
+            width: 100%;
+            min-height: 190px;
+            border: 1px solid #b9d1ef;
+            border-radius: var(--radius-md);
+            padding: 16px;
+            font: inherit;
+            color: var(--text);
+            resize: vertical;
+            background: #fbfdff;
+        }
+
+        button,
+        select,
+        input {
+            font: inherit;
+        }
+
+        button,
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            min-height: 44px;
+            border: 1px solid #8eb7ef;
+            background: #fff;
+            color: var(--navy);
+            border-radius: 13px;
+            padding: 8px 16px;
+            cursor: pointer;
+            font-weight: 700;
+            font-family: var(--serif);
+            text-decoration: none;
+            transition:
+                background 0.18s,
+                box-shadow 0.18s,
+                transform 0.18s;
+        }
+
+        button:hover,
+        .btn:hover {
+            background: #edf5ff;
+            transform: translateY(-1px);
+        }
+
+        button.primary,
+        .btn-primary {
+            background: linear-gradient(135deg, #0a4d9e, #1f66e5);
+            color: white;
+            border-color: transparent;
+            box-shadow: 0 10px 24px rgba(31, 102, 229, 0.18);
+        }
+
+        button.primary:hover,
+        .btn-primary:hover {
+            background: linear-gradient(135deg, #0a336f, #1f66e5);
+        }
+
+        button:disabled {
+            opacity: 0.45;
+            cursor: default;
+            transform: none;
+        }
+
+        select {
+            max-width: 100%;
+            min-height: 40px;
+            border: 1px solid #b9d1ef;
+            border-radius: 10px;
+            padding: 7px 10px;
+            background: white;
+            color: var(--text);
+        }
+
+        input[type="file"] {
+            max-width: 100%;
+            font-size: 13px;
+        }
+
+        input[type="checkbox"] {
+            accent-color: var(--blue);
+        }
+
+        :focus-visible {
+            outline: 3px solid #4b87f2;
+            outline-offset: 3px;
+        }
+
+        .actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            align-items: center;
+            margin-top: 12px;
+        }
+
+        .notice {
+            padding: 13px 15px;
+            background: #edf5ff;
+            border: 1px solid var(--line);
+            border-radius: 13px;
+            color: #294a76;
+            margin: 14px 0;
+            font-size: 14px;
+        }
+
+        .error {
+            background: #fff0f4;
+            color: #98283f;
+            border-color: #f5c5d0;
+        }
+
+        .ok {
+            background: #e5f3ee;
+            color: #175d47;
+            border-color: #c5e3d6;
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+            gap: 10px;
+        }
+
+        .stat {
+            padding: 15px;
+            background: #edf5ff;
+            border: 1px solid var(--line);
+            border-radius: 15px;
+        }
+
+        .stat b {
+            font: 700 29px/1.2 var(--serif);
+            display: block;
+            color: var(--navy);
+            font-variant-numeric: tabular-nums;
+        }
+
+        .sentence {
+            border-top: 1px solid var(--line);
+            padding: 20px 0;
+        }
+
+        .sentence:first-child {
+            border-top: 0;
+        }
+
+        .sentence h3 {
+            margin: 0 0 6px;
+            font-size: 20px;
+        }
+
+        .chips {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 7px;
+            margin: 12px 0;
+        }
+
+        .chip {
+            padding: 6px 10px;
+            border-radius: 9px;
+            overflow-wrap: anywhere;
+            border: 1px solid #0001;
+            font-size: 14px;
+        }
+
+        .NP {
+            background: #d7f0e2;
+            color: #22583e;
+        }
+
+        .VP {
+            background: #dce9ff;
+            color: #164b91;
+        }
+
+        .PP {
+            background: #eee1fb;
+            color: #663c91;
+        }
+
+        .ADVP {
+            background: #fff0c7;
+            color: #755014;
+        }
+
+        .ADJP {
+            background: #fce1e8;
+            color: #8a3553;
+        }
+
+        .OTHER {
+            background: #e5e9ec;
+            color: #405366;
+        }
+
+        .PUNCT {
+            background: #fff;
+            color: #536776;
+        }
+
+        .editrow {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 7px;
+            align-items: center;
+            border-bottom: 1px solid var(--line);
+            padding: 8px 0;
+        }
+
+        .editrow .phrase {
+            flex: 1;
+            min-width: 130px;
+            overflow-wrap: anywhere;
+        }
+
+        .editrow button,
+        .editrow select {
+            font-size: 13px;
+            min-height: 34px;
+            padding: 4px 8px;
+        }
+
+        .review {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            margin-left: auto;
+        }
+
+        details {
+            margin-top: 12px;
+        }
+
+        summary {
+            cursor: pointer;
+            color: var(--navy-2);
+            font-weight: 700;
+        }
+
+        #out[hidden] {
+            display: none;
+        }
+
+        .method-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 24px;
+        }
+
+        .method-grid>div {
+            min-width: 0;
+        }
+
+        .method-grid p,
+        .about p {
+            font-family: var(--serif);
+            font-size: 17px;
+            line-height: 1.65;
+        }
+
+        .citation {
+            background: var(--blue-soft-2);
+            border: 1px solid var(--line);
+            border-radius: 13px;
+            padding: 14px;
+            overflow-wrap: anywhere;
+        }
+
+        footer {
+            margin: 24px 0 45px;
+            padding: 18px 0;
+            border-top: 1px solid var(--line);
+            font-size: 13px;
+            color: #526b8f;
+        }
+
+        footer p {
+            margin: 5px 0;
+        }
+
+        .label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 700;
+        }
+
+        #status {
+            overflow-wrap: anywhere;
+        }
+
+        .meta-row {
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+
+        .links {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        @media (max-width: 900px) {
+
+
+            .hero-visual {
+                max-width: 560px;
+            }
+
+            .method-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-width: 600px) {
+
+            main,
+            .topbar {
+                width: calc(100% - 22px);
+            }
+
+            .hero {
+                padding: 26px 0 14px;
+            }
+
+            .panel {
+                padding: 16px;
+            }
+
+            .topbar nav {
+                gap: 12px;
+            }
+
+            .review {
+                margin-left: 0;
+            }
+
+            .actions>button {
+                flex: 1 1 auto;
+            }
+
+            .stats {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+
+            .hero-visual {
+                padding: 14px;
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            * {
+                scroll-behavior: auto !important;
+                transition: none !important;
+            }
+        }
+
+        #results {
+            max-height: min(68vh, 720px);
+            overflow-y: auto;
+            overflow-x: hidden;
+            overscroll-behavior-y: contain;
+            scrollbar-gutter: stable;
+            border: 1px solid var(--line);
+            border-radius: var(--radius-md);
+            padding: 4px 18px;
+            background: var(--blue-soft-2);
+        }
+
+        #results .sentence p {
+            overflow-wrap: anywhere;
+            white-space: pre-wrap;
+        }
+
+        #results .sentence:last-child {
+            padding-bottom: 18px;
+        }
+
+        .result-hint {
+            font-size: 13px;
+            margin: 14px 0 8px;
+        }
+
+        #results::-webkit-scrollbar {
+            width: 12px;
+        }
+
+        #results::-webkit-scrollbar-thumb {
+            background: #b4ccef;
+            border: 3px solid #f7fbff;
+            border-radius: 20px;
+        }
+
+        @media (max-width: 600px) {
+            #results {
+                max-height: 60vh;
+                padding: 3px 10px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <header class="topbar">
+        <a class="brand" href="https://monwldsk.github.io/cyfrowa-analiza-literatury/">← Powrót do listy narzędzi</a>
+        <nav aria-label="Nawigacja po narzędziu">
+            <a href="#analiza">Analiza</a><a href="#metoda">Metodologia</a><a href="#o-narzedziu">O narzędziu</a>
+        </nav>
+    </header>
+    <main>
+        <section class="hero">
+            <div>
+                <h1>Analiza składniowa tekstu</h1>
+                <p class="hero-lead">
+                    Prosty interfejs do analizy składniowej tekstów napisanych w języku polskim, wykorzystujący
+                    istniejące API
+                    <a href="https://ufal.mff.cuni.cz/udpipe/1" target="_blank" rel="noopener noreferrer">UDPipe</a>
+                    (ÚFAL - Instytut Lingwistyki Formalnej i Stosowanej na Wydziale Matematyki i Fizyki Uniwersytet
+                    Karola w Pradze;
+                    <a href="https://lindat.mff.cuni.cz/services/udpipe/api-reference.php" target="_blank"
+                        rel="noopener noreferrer">dokumentacja API</a>). Regułowa
+                    segmentacja na syntagmy, ręczna korekta oraz ilościowy opis struktur syntaktycznych.
+                </p>
+                <p class="hero-lead">
+                    Narzędzie jest zintegrowane z <a href="https://monwldsk.github.io/profil-foniczny-zdania/">Profil
+                        foniczny
+                        ośrodków sylabicznych w obrębie zdania ↗</a>. Oznacza to, że otrzymane wyniki analizy
+                    składniowej
+                    możesz wyeksportować do pliku XLSX, a następnie wczytać na ww. stronie jako materiał do dalszych
+                    badań
+                    fonologicznych (związanych z wyznaczeniem profilu fonicznego ośrodków sylabicznych w obrębie zdania
+                    lub w obrębie mniejszej niż zdanie całości
+                    syntagmatycznej).
+                </p>
+                <div class="meta-row">
+                    <span class="tag violet">Wersja eksperymentalna</span><span class="tag">Język polski</span><span
+                        class="tag">UDPipe API</span>
+                </div>
+            </div>
+            <div class="hero-visual">
+                <img src="">
+            </div>
+        </section>
+        <section class="panel" id="analiza">
+            <div class="section-kicker">01 · Materiał</div>
+            <h2>Tekst do analizy</h2>
+            <label class="label" for="input">Wklej tekst w języku polskim</label><textarea id="input"
+                placeholder="Wklej polski tekst…"></textarea>
+            <div class="actions">
+                <label>Wczytaj tekst .txt <input type="file" id="txt" accept=".txt,text/plain" /></label><button
+                    id="demo">Przykład testowy</button>
+            </div>
+            <div class="notice">
+                <strong>Uwaga dotycząca prywatności tekstu</strong> Analiza wymaga połączenia z internetem i przesyła
+                tekst do
+                zewnętrznej usługi UDPipe (Uniwersytet Karola). Nie wysyłaj tekstów poufnych ani danych osobowych
+                bez odpowiedniej podstawy. Grupowanie, ręczna korekta i eksport odbywają się w przeglądarce.
+            </div>
+            <div class="actions">
+                <button class="primary" id="go">Analizuj tekst →</button><button id="importBtn">Wczytaj zapisany projekt
+                    JSON</button><input id="conllu" type="file" accept=".json,application/json" hidden />
+            </div>
+            <p id="status" role="status" aria-live="polite" class="muted">
+                Wklej tekst lub wczytaj przykład i kliknij „Analizuj tekst”. Analiza jest wykonywana przez API
+                UDPipe.
+            </p>
+        </section>
+        <section id="out" class="panel" hidden>
+            <div class="section-kicker">02 · Wyniki</div>
+            <h2>Segmentacja i korekta</h2>
+            <p id="source" class="muted"></p>
+            <div id="stats" class="stats"></div>
+            <p>
+                <small>Średnie liczone w tokenach leksykalnych parsera, bez interpunkcji. Grupy „inne” są wliczane;
+                    interpunkcja nie. Syntagmy nie nakładają się.</small>
+            </p>
+            <div class="chips" id="legend"></div>
+            <div class="actions">
+                <button id="xlsx" class="primary">Pobierz Excel (.xlsx) ↓</button><button id="json">Zapis projektu
+                    JSON</button><button id="raw">Surowy CoNLL-U</button><button id="copy">Kopiuj podział</button>
+            </div>
+            <p class="muted result-hint" id="result-hint">
+                Wyniki są przewijane w osobnym panelu. Plik Excel zawiera aktualne wyniki, również po ręcznej
+                korekcie, w dwóch arkuszach: Zdania i Syntagmy.
+            </p>
+            <div id="results" tabindex="0" role="region" aria-label="Przewijane wyniki segmentacji"
+                aria-describedby="result-hint"></div>
+        </section>
+        <section id="metoda" class="panel">
+            <div class="section-kicker">03 · Metodologia</div>
+            <h2>Zasady segmentacji</h2>
+            <div class="method-grid">
+                <div>
+                    <h3>Definicja operacyjna</h3>
+                    <p>
+                        Syntagma jest tu rozumiana jako ciągła, rozłączna grupa składniowa, również jednowyrazowa.
+                        To robocza operacjonalizacja, nie uniwersalna definicja syntagmy. Zdania oznaczają segmenty
+                        parsera, nie każde zdanie składowe wypowiedzenia złożonego.
+                    </p>
+                    <h3>Reguły</h3>
+                    <p>
+                        Granice zdań i relacje zależnościowe pochodzą z parsera. Reguły łączą m.in. rzeczownik z
+                        przydawkami, przyimek z jego grupą nominalną, czasownik z posiłkowym i partykułą przeczącą,
+                        a przysłówek z modyfikatorem stopnia. Nie łączą automatycznie podmiotu, dopełnień i
+                        okoliczników z czasownikiem. Grupy nieciągłe są rozbijane na ciągłe odcinki.
+                    </p>
+                </div>
+                <div>
+                    <h3>Jednostki i miary</h3>
+                    <p>
+                        Grupy nominalne (NP), werbalne (VP), przyimkowe (PP), adwerbialne (ADVP), adiektywne (ADJP)
+                        i inne. Spójniki i nierozpoznane elementy są wliczane jako „inne”. Interpunkcja jest
+                        wyłączona z liczników. Tokeny parsera nie zawsze odpowiadają słowom ortograficznym.
+                    </p>
+                    <h3>Ograniczenia</h3>
+                    <p>
+                        Nie określono trafności segmentacji. Złożone koordynacje, elipsy, wielowyrazowe jednostki,
+                        klityki i błędy parsera mogą wymagać korekty. Odczyt wyników CoNLL-U pomija wiersze
+                        złożonych tokenów i węzły puste; rekonstrukcja odstępów może różnić się od oryginału. Wyniki
+                        należy weryfikować ręcznie, szczególnie w badaniach tekstów literackich i historycznych.
+                    </p>
+                </div>
+            </div>
+        </section>
+        <section id="o-narzedziu" class="panel about">
+            <div class="section-kicker">04 · O narzędziu</div>
+            <h3>Integracja z API UDPipe</h3>
+            <p>
+                Niniejsze narzędzie to prosty interfejs integrujący istniejące
+                technologie przetwarzania języka naturalnego (NLP) na potrzeby cyfrowej analizy literatury. Analiza
+                składniowa opiera się w całości na zewnętrznej usłudze UDPipe (API). Wyniki analizy zależnościowej są
+                następnie przekształcane za pomocą reguł grupowania w płaską segmentację syntagmatyczną.
+            </p>
+            <p>
+                Niniejszy interfejs nie stanowi niezależnego parsera składniowego ani nowego modelu językowego. Jego
+                założeniem
+                jest wykorzystanie już istniejącej technologii (UDPipe), a następnie dostosowanie formatu otrzymanych
+                wyników analizy do wymagań rozwijanego przeze mnie narzędzia <a
+                    href="https://monwldsk.github.io/profil-foniczny-zdania/">Profil foniczny
+                    ośrodków sylabicznych w obrębie zdania ↗</a>.
+            </p>
+            <h3>Zewnętrzne narzędzia i źródła</h3>
+            <p>
+                Analiza zależnościowa:
+                <a href="https://ufal.mff.cuni.cz/udpipe/1" target="_blank" rel="noopener noreferrer">UDPipe</a>
+                (ÚFAL, Uniwersytet Karola;
+                <a href="https://lindat.mff.cuni.cz/services/udpipe/api-reference.php" target="_blank"
+                    rel="noopener noreferrer">dokumentacja API</a>). Schemat anotacji:
+                <a href="https://universaldependencies.org/" target="_blank" rel="noopener noreferrer">Universal
+                    Dependencies</a>. Zewnętrzne narzędzie i jego modele zachowują własne autorstwo i licencje.
+            </p>
+            <p>
+                Straka, Milan; Straková, Jana (2017).
+                <a href="https://aclanthology.org/K17-3009/" target="_blank" rel="noopener noreferrer">Tokenizing, POS
+                    Tagging, Lemmatizing and Parsing UD 2.0 with UDPipe</a>. Dane wynikowe zapisują nazwę modelu, jeśli
+                jest dostępna. Przy publikacji wyników należy podać
+                konkretny model, wersję, reguły i sposób ręcznej weryfikacji.
+            </p>
+            <h3>Dokumentowanie analizy</h3>
+            <p class="citation">
+                W opisie badań należy wskazać wykorzystany parser UDPipe, model i jego wersję, schemat anotacji
+                Universal Dependencies, wersję interfejsu Syntagmy (0.2), zasady grupowania oraz zakres ręcznej
+                korekty. Należy odwołać się do publikacji i dokumentacji użytych zewnętrznych technologii.
+            </p>
+            <h3>Dostęp online i eksport wyników</h3>
+            <p>
+                Analiza działa wyłącznie przez API UDPipe i wymaga dostępności zewnętrznego serwera. Projekty JSON
+                zapisane w tym interfejsie można ponownie wczytać bez wykonywania nowej analizy. Eksport XLSX
+                zawiera dwa arkusze: Zdania (jedno zdanie w wierszu) i Syntagmy (jedna syntagma w wierszu). Eksport
+                uwzględnia ręczne korekty; surowy CoNLL-U ich nie uwzględnia.
+            </p>
+        </section>
+        <footer>
+            <p>Cyfrowa analiza literatury · 2026 · Interfejs do API UDPipe</p>
+        </footer>
+    </main>
+    <script>
+        "use strict";
+        const $ = (id) => document.getElementById(id),
+            types = {
+                NP: "nominalna",
+                VP: "werbalna",
+                PP: "przyimkowa",
+                ADVP: "adwerbialna",
+                ADJP: "adiektywna",
+                OTHER: "inna",
+                PUNCT: "interpunkcja",
+            };
+        let sentences = [],
+            raw = "",
+            source = "";
+        const rel = (t) => t.dep.split(":")[0];
+        const nominal = (t) => ["NOUN", "PROPN", "PRON", "NUM"].includes(t.pos);
+        const punct = (t) => t.pos === "PUNCT";
+        function parseConllu(data) {
+            let blocks = data.trim().split(/\r?\n\s*\r?\n/);
+            return blocks
+                .map((b) => {
+                    let ts = b
+                        .split(/\r?\n/)
+                        .filter((l) => /^\d+\t/.test(l))
+                        .map((l) => {
+                            let a = l.split("\t");
+                            if (a.length < 10) throw Error("Niepoprawny CoNLL-U (oczekiwano 10 kolumn).");
+                            return {
+                                id: +a[0],
+                                word: a[1],
+                                lemma: a[2],
+                                pos: a[3],
+                                head: +a[6],
+                                dep: a[7],
+                                space: !a[9].split("|").includes("SpaceAfter=No"),
+                            };
+                        });
+                    if (ts.length && ts.some((t) => !Number.isInteger(t.head) || t.dep === "_"))
+                        throw Error("Plik nie zawiera pełnej analizy zależnościowej.");
+                    return ts;
+                })
+                .filter((t) => t.length);
+        }
+        function chunk(ts) {
+            const by = new Map(ts.map((t) => [t.id, t])),
+                parent = new Map(ts.map((t) => [t.id, t.id]));
+            function find(i) {
+                while (parent.get(i) !== i) i = parent.get(i);
+                return i;
+            }
+            function union(a, b) {
+                parent.set(find(a), find(b));
+            }
+            const hasCase = (t) => ts.some((x) => x.head === t.id && rel(x) === "case");
+            for (const t of ts) {
+                let h = by.get(t.head),
+                    d = rel(t);
+                if (!h || punct(t) || punct(h)) continue;
+                let join = false;
+                if (d === "case" && t.pos === "ADP" && nominal(h)) join = true;
+                if (nominal(h) && ["amod", "det", "nummod", "flat", "compound"].includes(d) && !hasCase(t))
+                    join = true;
+                if (nominal(h) && d === "nmod" && nominal(t) && !hasCase(t)) join = true;
+                if (
+                    ["VERB", "AUX"].includes(h.pos) &&
+                    (d === "aux" ||
+                        (d === "expl" && t.word.toLowerCase() === "się") ||
+                        (["advmod", "neg"].includes(d) && t.word.toLowerCase() === "nie"))
+                )
+                    join = true;
+                if (["ADJ", "ADV"].includes(h.pos) && d === "advmod" && ["ADV", "PART"].includes(t.pos))
+                    join = true;
+                if (d === "fixed" && ["ADP", "ADV", "PART", "SCONJ", "CCONJ"].includes(h.pos)) join = true;
+                if (join) union(t.id, h.id);
+            }
+            let groups = [];
+            for (const t of ts) {
+                let key = find(t.id),
+                    g = groups.at(-1);
+                if (g && g.key === key && !punct(t) && !g.tokens.some(punct)) g.tokens.push(t);
+                else groups.push({ key, tokens: [t] });
+            }
+            return groups.map((g) => {
+                const a = g.tokens;
+                let h = a.find((t) => !a.some((x) => x.id === t.head)) || a[0];
+                let type = a.every(punct)
+                    ? "PUNCT"
+                    : a.some((t) => t.pos === "ADP" && rel(t) === "case") && a.some(nominal)
+                        ? "PP"
+                        : nominal(h)
+                            ? "NP"
+                            : ["VERB", "AUX"].includes(h.pos)
+                                ? "VP"
+                                : h.pos === "ADV"
+                                    ? "ADVP"
+                                    : h.pos === "ADJ"
+                                        ? "ADJP"
+                                        : "OTHER";
+                return { type, tokens: a };
+            });
+        }
+        function text(ts) {
+            return ts
+                .map((t) => t.word + (t.space ? " " : ""))
+                .join("")
+                .trim();
+        }
+        function allTokens(s) {
+            return s.groups.flatMap((g) => g.tokens);
+        }
+        function lexical(ts) {
+            return ts.filter((t) => !punct(t)).length;
+        }
+        function counted(g) {
+            return g.type !== "PUNCT" && lexical(g.tokens) > 0;
+        }
+        function load(data, name) {
+            let parsed = parseConllu(data);
+            if (!parsed.length) throw Error("Brak zdań w pliku.");
+            raw = data;
+            source = name;
+            sentences = parsed.map((ts) => ({ groups: chunk(ts), reviewed: false }));
+            render();
+            $("results").scrollTop = 0;
+            status("Gotowe. Sprawdź propozycje segmentacji.", "ok");
+        }
+        function el(tag, txt, cls) {
+            let n = document.createElement(tag);
+            if (txt !== undefined) n.textContent = txt;
+            if (cls) n.className = cls;
+            return n;
+        }
+        function button(txt, fn, disabled = false) {
+            let b = el("button", txt);
+            b.disabled = disabled;
+            b.onclick = fn;
+            return b;
+        }
+        function selectType(g, s) {
+            let a = el("select");
+            a.setAttribute("aria-label", "Typ syntagmy");
+            for (let [k, v] of Object.entries(types)) {
+                let o = el("option", v);
+                o.value = k;
+                a.append(o);
+            }
+            a.value = g.type;
+            a.onchange = () => {
+                g.type = a.value;
+                s.reviewed = false;
+                render();
+            };
+            return a;
+        }
+        function status(msg, cls = "") {
+            let e = $("status");
+            e.textContent = msg;
+            e.className = cls ? "notice " + cls : "muted";
+        }
+        function render() {
+            $("out").hidden = false;
+            $("source").textContent = source;
+            let gs = sentences.flatMap((s) => s.groups).filter(counted),
+                words = sentences.reduce((n, s) => n + lexical(allTokens(s)), 0);
+            let vals = [
+                ["Zdania", sentences.length],
+                ["Syntagmy", gs.length],
+                ["Tokeny", words],
+                [
+                    "Śr. syntagma",
+                    gs.length ? (gs.reduce((n, g) => n + lexical(g.tokens), 0) / gs.length).toFixed(2) : "0",
+                ],
+                ["Śr. zdanie", sentences.length ? (words / sentences.length).toFixed(2) : "0"],
+                ["Sprawdzone", sentences.filter((s) => s.reviewed).length + " / " + sentences.length],
+            ];
+            $("stats").replaceChildren(
+                ...vals.map(([k, v]) => {
+                    let d = el("div", undefined, "stat");
+                    d.append(el("b", v), el("small", k));
+                    return d;
+                })
+            );
+            $("legend").replaceChildren(
+                ...Object.entries(types).map(([k, v]) =>
+                    el(
+                        "span",
+                        v + " · " + sentences.flatMap((s) => s.groups).filter((g) => g.type === k).length,
+                        "chip " + k
+                    )
+                )
+            );
+            let root = $("results"),
+                scroll = root.scrollTop;
+            let opened = new Set([...root.querySelectorAll("details[open]")].map((d) => d.dataset.i));
+            root.replaceChildren();
+            sentences.forEach((s, i) => {
+                let d = el("article", undefined, "sentence"),
+                    h = el("h3", "Zdanie " + (i + 1) + (s.reviewed ? " • sprawdzone" : " • do weryfikacji"));
+                d.append(h, el("p", text(allTokens(s))));
+                let chips = el("div", undefined, "chips");
+                for (let g of s.groups) {
+                    let c = el("span", text(g.tokens), "chip " + g.type);
+                    c.title = types[g.type];
+                    chips.append(c);
+                }
+                d.append(chips);
+                let controls = el("div", undefined, "actions");
+                let check = el("input");
+                check.type = "checkbox";
+                check.checked = s.reviewed;
+                check.onchange = () => {
+                    s.reviewed = check.checked;
+                    render();
+                };
+                let lab = el("label", undefined, "review");
+                lab.append(check, document.createTextNode("Sprawdzone ręcznie"));
+                controls.append(
+                    button(
+                        "Scal z następnym zdaniem",
+                        () => {
+                            s.groups.push(...sentences[i + 1].groups);
+                            s.reviewed = false;
+                            sentences.splice(i + 1, 1);
+                            render();
+                        },
+                        i === sentences.length - 1
+                    ),
+                    lab
+                );
+                d.append(controls);
+                let det = el("details");
+                det.dataset.i = i;
+                det.open = opened.has(String(i));
+                det.append(el("summary", "Edytuj granice i typy (" + s.groups.length + " odcinków)"));
+                s.groups.forEach((g, j) => {
+                    let r = el("div", undefined, "editrow");
+                    r.append(el("span", text(g.tokens), "phrase"), selectType(g, s));
+                    if (g.tokens.length > 1) {
+                        let split = el("select");
+                        split.setAttribute("aria-label", "Podziel po tokenie");
+                        let def = el("option", "Podziel po…");
+                        def.value = "";
+                        split.append(def);
+                        g.tokens.slice(0, -1).forEach((t, k) => {
+                            let o = el("option", t.word + " (" + (k + 1) + ")");
+                            o.value = k + 1;
+                            split.append(o);
+                        });
+                        split.onchange = () => {
+                            if (!split.value) return;
+                            let k = +split.value;
+                            s.groups.splice(
+                                j,
+                                1,
+                                { type: g.type, tokens: g.tokens.slice(0, k) },
+                                { type: g.type, tokens: g.tokens.slice(k) }
+                            );
+                            s.reviewed = false;
+                            render();
+                        };
+                        r.append(split);
+                    }
+                    r.append(
+                        button(
+                            "Scal z nast.",
+                            () => {
+                                g.tokens.push(...s.groups[j + 1].tokens);
+                                if (g.type === "PUNCT") g.type = s.groups[j + 1].type;
+                                s.groups.splice(j + 1, 1);
+                                s.reviewed = false;
+                                render();
+                            },
+                            j === s.groups.length - 1
+                        ),
+                        button(
+                            "Nowe zdanie po",
+                            () => {
+                                let next = { groups: s.groups.splice(j + 1), reviewed: false };
+                                s.reviewed = false;
+                                sentences.splice(i + 1, 0, next);
+                                render();
+                            },
+                            j === s.groups.length - 1
+                        )
+                    );
+                    det.append(r);
+                });
+                d.append(det);
+                root.append(d);
+            });
+            root.scrollTop = scroll;
+        }
+        $("demo").onclick = () => {
+            $("input").value = "Bukiety wiejskie, jak wiadomo, wiązane były wzwyż i stromo. W barwach podobne do ołtarza, kształt serca miały lub wachlarza.";
+            status("Wczytano przykład. Kliknij „Analizuj tekst”, aby wysłać go do UDPipe.");
+        };
+        $("txt").onchange = async (e) => {
+            if (e.target.files[0]) $("input").value = await e.target.files[0].text();
+        };
+        $("importBtn").onclick = () => $("conllu").click();
+        $("conllu").onchange = async (e) => {
+            try {
+                let f = e.target.files[0];
+                if (!f) return;
+                let t = await f.text();
+                {
+                    let p = JSON.parse(t);
+                    if (
+                        p.version !== 1 ||
+                        !String(p.source || "").startsWith("UDPipe • ") ||
+                        !Array.isArray(p.sentences) ||
+                        !p.sentences.every(
+                            (s) =>
+                                Array.isArray(s.groups) &&
+                                s.groups.every(
+                                    (g) =>
+                                        Object.hasOwn(types, g.type) &&
+                                        Array.isArray(g.tokens) &&
+                                        g.tokens.every(
+                                            (t) => typeof t.word === "string" && typeof t.pos === "string"
+                                        )
+                                )
+                        )
+                    )
+                        throw Error("Wybierz zapisany projekt Syntagmy po analizie UDPipe.");
+                    sentences = p.sentences;
+                    raw = p.raw || "";
+                    source = p.source || "Import projektu";
+                    $("input").value = p.input || "";
+                    render();
+                    $("results").scrollTop = 0;
+                    status("Wczytano projekt.", "ok");
+                }
+            } catch (e) {
+                status(e.message, "error");
+            } finally {
+                e.target.value = "";
+            }
+        };
+        $("go").onclick = async () => {
+            let input = $("input").value;
+            if (!input.trim()) {
+                status("Wklej tekst.", "error");
+                return;
+            }
+            if (!confirm("Tekst zostanie przesłany do zewnętrznego serwera UDPipe. Kontynuować?")) return;
+            $("go").disabled = true;
+            status("Trwa analiza UDPipe…");
+            let timer,
+                ctl = new AbortController();
+            try {
+                timer = setTimeout(() => ctl.abort(), 90000);
+                const endpoint = "https://lindat.mff.cuni.cz/services/udpipe/api";
+                const responseModels = await fetch(endpoint + "/models", { signal: ctl.signal });
+                if (!responseModels.ok)
+                    throw Error("Nie można pobrać modeli UDPipe (HTTP " + responseModels.status + ").");
+                const m = await responseModels.json();
+                const keys = Object.keys(m.models || {}).filter((k) => {
+                    const parts = m.models[k];
+                    return (
+                        !Array.isArray(parts) || ["tokenizer", "tagger", "parser"].every((p) => parts.includes(p))
+                    );
+                });
+                const model =
+                    keys
+                        .filter((k) => /^polish-pdb(?:-|$)/.test(k))
+                        .sort()
+                        .reverse()[0] || keys.find((k) => /^polish(?:-|$)/.test(k));
+                if (!model) throw Error("Brak pełnego modelu polskiego w usłudze.");
+                const body = new URLSearchParams({
+                    data: input,
+                    model,
+                    tokenizer: "",
+                    tagger: "",
+                    parser: "",
+                    output: "conllu",
+                });
+                const response = await fetch(endpoint + "/process", { method: "POST", body, signal: ctl.signal });
+                if (!response.ok)
+                    throw Error("HTTP " + response.status + ": " + (await response.text()).slice(0, 200));
+                const data = await response.json();
+                if (!data.result) throw Error(data.error || "Brak wyniku parsera.");
+                load(
+                    data.result,
+                    "UDPipe • " + (data.model || model) + " • " + new Date().toISOString().slice(0, 10)
+                );
+            } catch (e) {
+                status(
+                    "Nie udało się przeprowadzić analizy UDPipe: " +
+                    (e.name === "AbortError" ? "przekroczono limit czasu" : e.message) +
+                    ". Sprawdź połączenie z internetem i dostępność usługi. Przy długim tekście spróbuj analizować krótsze fragmenty. Poprzedni wynik, jeśli był, pozostaje bez zmian.",
+                    "error"
+                );
+            } finally {
+                clearTimeout(timer);
+                $("go").disabled = false;
+            }
+        };
+        function download(name, data, type) {
+            let u = URL.createObjectURL(new Blob([data], { type })),
+                a = el("a");
+            a.href = u;
+            a.download = name;
+            a.click();
+            setTimeout(() => URL.revokeObjectURL(u), 1000);
+        } // Self-contained XLSX export (OOXML inside an uncompressed ZIP). All text is stored as text, never as formulas.
+        const xenc = new TextEncoder();
+        function xmlText(v) {
+            return String(v ?? "")
+                .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]/g, "")
+                .replace(/_x[0-9a-fA-F]{4}_/g, (m) => "_x005F_" + m.slice(1))
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/\r/g, "&#13;");
+        }
+        const xmlHead = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
+        const ssns = "http://schemas.openxmlformats.org/spreadsheetml/2006/main",
+            relns = "http://schemas.openxmlformats.org/officeDocument/2006/relationships",
+            pkgns = "http://schemas.openxmlformats.org/package/2006/relationships";
+        function sheetXML(rows, widths) {
+            if (rows.length > 1048576) throw Error("Przekroczono limit wierszy Excela.");
+            const col = (i) => String.fromCharCode(65 + i);
+            const last = col(widths.length - 1) + rows.length;
+            let data = rows
+                .map(
+                    (r, i) =>
+                        `<row r="${i + 1}">${r
+                            .map((v, j) => {
+                                if (typeof v === "number" && Number.isFinite(v))
+                                    return `<c r="${col(j)}${i + 1}" s="${i === 0 ? 1 : 0}"><v>${v}</v></c>`;
+                                if (String(v ?? "").length > 32767)
+                                    throw Error(
+                                        "Jedno pole przekracza limit 32 767 znaków Excela. Podziel wyjątkowo długie zdanie."
+                                    );
+                                return `<c r="${col(j)}${i + 1}" s="${i === 0 ? 1 : 2}" t="inlineStr"><is><t xml:space="preserve">${xmlText(v)}</t></is></c>`;
+                            })
+                            .join("")}</row>`
+                )
+                .join("");
+            return (
+                xmlHead +
+                `<worksheet xmlns="${ssns}"><dimension ref="A1:${last}"/><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><sheetFormatPr defaultRowHeight="16"/><cols>${widths.map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"/>`).join("")}</cols><sheetData>${data}</sheetData><autoFilter ref="A1:${last}"/></worksheet>`
+            );
+        }
+        function zipStored(files) {
+            const table = Uint32Array.from({ length: 256 }, (_, i) => {
+                let c = i;
+                for (let j = 0; j < 8; j++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+                return c >>> 0;
+            });
+            const crc = (b) => {
+                let c = 0xffffffff;
+                for (let x of b) c = table[(c ^ x) & 255] ^ (c >>> 8);
+                return (c ^ 0xffffffff) >>> 0;
+            };
+            const pieces = [],
+                central = [];
+            let offset = 0,
+                cdSize = 0;
+            for (let [name, content] of Object.entries(files)) {
+                let n = xenc.encode(name),
+                    b = xenc.encode(content),
+                    sum = crc(b);
+                let h = new Uint8Array(30),
+                    v = new DataView(h.buffer);
+                v.setUint32(0, 0x04034b50, true);
+                v.setUint16(4, 20, true);
+                v.setUint16(6, 0x800, true);
+                v.setUint16(12, 33, true);
+                v.setUint32(14, sum, true);
+                v.setUint32(18, b.length, true);
+                v.setUint32(22, b.length, true);
+                v.setUint16(26, n.length, true);
+                pieces.push(h, n, b);
+                let c = new Uint8Array(46),
+                    d = new DataView(c.buffer);
+                d.setUint32(0, 0x02014b50, true);
+                d.setUint16(4, 20, true);
+                d.setUint16(6, 20, true);
+                d.setUint16(8, 0x800, true);
+                d.setUint16(14, 33, true);
+                d.setUint32(16, sum, true);
+                d.setUint32(20, b.length, true);
+                d.setUint32(24, b.length, true);
+                d.setUint16(28, n.length, true);
+                d.setUint32(42, offset, true);
+                central.push(c, n);
+                offset += h.length + n.length + b.length;
+                cdSize += c.length + n.length;
+            }
+            let e = new Uint8Array(22),
+                d = new DataView(e.buffer);
+            d.setUint32(0, 0x06054b50, true);
+            d.setUint16(8, Object.keys(files).length, true);
+            d.setUint16(10, Object.keys(files).length, true);
+            d.setUint32(12, cdSize, true);
+            d.setUint32(16, offset, true);
+            return new Blob([...pieces, ...central, e], {
+                type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            });
+        }
+        function createWorkbook() {
+            const rows1 = [
+                ["Nr zdania", "Zdanie", "Tokeny leksykalne", "Liczba syntagm", "Sprawdzone ręcznie", "Źródło"],
+            ];
+            const rows2 = [
+                [
+                    "Nr syntagmy",
+                    "Syntagma",
+                    "Nr zdania",
+                    "Nr w zdaniu",
+                    "Typ",
+                    "Tokeny leksykalne",
+                    "Sprawdzone ręcznie",
+                    "Źródło",
+                ],
+            ];
+            let number = 0;
+            sentences.forEach((s, i) => {
+                const gs = s.groups.filter(counted),
+                    review = s.reviewed ? "tak" : "nie";
+                rows1.push([i + 1, text(allTokens(s)), lexical(allTokens(s)), gs.length, review, source]);
+                gs.forEach((g, j) =>
+                    rows2.push([
+                        ++number,
+                        text(g.tokens),
+                        i + 1,
+                        j + 1,
+                        types[g.type],
+                        lexical(g.tokens),
+                        review,
+                        source,
+                    ])
+                );
+            });
+            const rel = (id, type, target) =>
+                `<Relationship Id="${id}" Type="${relns}/${type}" Target="${target}"/>`;
+            const rels = (body) => xmlHead + `<Relationships xmlns="${pkgns}">${body}</Relationships>`;
+            return zipStored({
+                "[Content_Types].xml":
+                    xmlHead +
+                    '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/worksheets/sheet2.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>',
+                "_rels/.rels": rels(rel("rId1", "officeDocument", "xl/workbook.xml")),
+                "xl/workbook.xml":
+                    xmlHead +
+                    `<workbook xmlns="${ssns}" xmlns:r="${relns}"><bookViews><workbookView/></bookViews><sheets><sheet name="Zdania" sheetId="1" r:id="rId1"/><sheet name="Syntagmy" sheetId="2" r:id="rId2"/></sheets></workbook>`,
+                "xl/_rels/workbook.xml.rels": rels(
+                    rel("rId1", "worksheet", "worksheets/sheet1.xml") +
+                    rel("rId2", "worksheet", "worksheets/sheet2.xml") +
+                    rel("rId3", "styles", "styles.xml")
+                ),
+                "xl/styles.xml":
+                    xmlHead +
+                    `<styleSheet xmlns="${ssns}"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><color rgb="FFFFFFFF"/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF06245C"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="3"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`,
+                "xl/worksheets/sheet1.xml": sheetXML(rows1, [14, 85, 22, 20, 25, 65]),
+                "xl/worksheets/sheet2.xml": sheetXML(rows2, [15, 55, 14, 16, 19, 22, 25, 65]),
+            });
+        }
+        $("xlsx").onclick = () => {
+            try {
+                const blob = createWorkbook(),
+                    url = URL.createObjectURL(blob),
+                    a = el("a");
+                a.href = url;
+                a.download = "syntagmy_wyniki.xlsx";
+                a.click();
+                setTimeout(() => URL.revokeObjectURL(url), 30000);
+            } catch (e) {
+                status("Nie udało się wyeksportować Excela: " + e.message, "error");
+                alert("Nie udało się wyeksportować Excela: " + e.message);
+            }
+        };
+        $("json").onclick = () =>
+            download(
+                "projekt_syntagmy.json",
+                JSON.stringify({ version: 1, source, raw, input: $("input").value, sentences }, null, 2),
+                "application/json"
+            );
+        $("raw").onclick = () => download("parser.conllu", raw, "text/plain;charset=utf-8");
+        $("copy").onclick = async () => {
+            let t = sentences
+                .map(
+                    (s, i) =>
+                        i +
+                        1 +
+                        ". " +
+                        s.groups
+                            .map((g) => (g.type === "PUNCT" ? text(g.tokens) : "[" + text(g.tokens) + "]"))
+                            .join(" ")
+                )
+                .join("\n");
+            try {
+                await navigator.clipboard.writeText(t);
+                status("Skopiowano podział.", "ok");
+            } catch {
+                download("podzial.txt", t, "text/plain;charset=utf-8");
+            }
+        };
+    </script>
+</body>
+
+</html>
