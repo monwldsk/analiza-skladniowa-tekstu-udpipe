@@ -4,7 +4,9 @@
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Analiza składniowa tekstu (zdania i syntagmy) | Cyfrowa analiza literatury</title>
+    <title>Analiza składniowa tekstu | Cyfrowa analiza literatury</title>
+    <script data-goatcounter="https://monikaisyd.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+    <link rel="icon" href="assets/favicon.png" />
     <meta name="description"
         content="Prosty interfejs wykorzystujący API UDPipe do analizy polskich tekstów, segmentacji regułowej i opracowania wyników." />
     <meta name="application-name" content="Analiza składniowa tekstu" />
@@ -95,7 +97,11 @@
         }
 
         .hero {
-            margin: 20px 0;
+            display: grid;
+            grid-template-columns: 1.15fr 0.85fr;
+            gap: 42px;
+            align-items: center;
+            padding: 44px 0 30px;
         }
 
         .eyebrow,
@@ -115,7 +121,7 @@
         }
 
         h1 {
-            font-size: clamp(48px, 6.1vw, 82px);
+            font-size: 2em;
             line-height: 0.98;
             letter-spacing: -0.055em;
             margin: 12px 0;
@@ -131,7 +137,8 @@
         }
 
         .hero-lead {
-            font: clamp(18px, 2vw, 22px) / 1.45 var(--serif);
+            font-size: 1.1em;
+            text-align: justify;
             color: #2e4e79;
             margin: 20px 0 14px;
         }
@@ -158,11 +165,11 @@
             padding: 24px;
             border: 1px solid var(--line);
             border-radius: var(--radius-xl);
-            background: linear-gradient(145deg, #fff, #f4f9ff);
+            background: #fff;
             box-shadow: var(--shadow);
         }
 
-        .hero-visual svg {
+        .hero-visual img {
             display: block;
             width: 100%;
             height: auto;
@@ -625,8 +632,9 @@
                     Prosty interfejs do analizy składniowej tekstów napisanych w języku polskim, wykorzystujący
                     istniejące API
                     <a href="https://ufal.mff.cuni.cz/udpipe/1" target="_blank" rel="noopener noreferrer">UDPipe</a>
-                    (ÚFAL - Instytut Lingwistyki Formalnej i Stosowanej na Wydziale Matematyki i Fizyki Uniwersytet
-                    Karola w Pradze;
+                    (ÚFAL - Instytut Lingwistyki Formalnej i&nbsp;Stosowanej na Wydziale Matematyki i&nbsp;Fizyki
+                    Uniwersytet
+                    Karola w&nbsp;Pradze;
                     <a href="https://lindat.mff.cuni.cz/services/udpipe/api-reference.php" target="_blank"
                         rel="noopener noreferrer">dokumentacja API</a>). Regułowa
                     segmentacja na syntagmy, ręczna korekta oraz ilościowy opis struktur syntaktycznych.
@@ -634,9 +642,9 @@
                 <p class="hero-lead">
                     Narzędzie jest zintegrowane z <a href="https://monwldsk.github.io/profil-foniczny-zdania/">Profil
                         foniczny
-                        ośrodków sylabicznych w obrębie zdania ↗</a>. Oznacza to, że otrzymane wyniki analizy
+                        ośrodków sylabicznych w obrębie zdania&nbsp;↗</a>. Oznacza to, że otrzymane wyniki analizy
                     składniowej
-                    możesz wyeksportować do pliku XLSX, a następnie wczytać na ww. stronie jako materiał do dalszych
+                    możesz wyeksportować do pliku XLSX, a następnie wczytać na ww. stronie jako materiał do
                     badań
                     fonologicznych (związanych z wyznaczeniem profilu fonicznego ośrodków sylabicznych w obrębie zdania
                     lub w obrębie mniejszej niż zdanie całości
@@ -648,11 +656,11 @@
                 </div>
             </div>
             <div class="hero-visual">
-                <img src="">
+                <img src="assets/tree.png">
             </div>
         </section>
         <section class="panel" id="analiza">
-            <div class="section-kicker">01 · Materiał</div>
+            <div class="section-kicker">Materiał</div>
             <h2>Tekst do analizy</h2>
             <label class="label" for="input">Wklej tekst w języku polskim</label><textarea id="input"
                 placeholder="Wklej polski tekst…"></textarea>
@@ -676,7 +684,7 @@
             </p>
         </section>
         <section id="out" class="panel" hidden>
-            <div class="section-kicker">02 · Wyniki</div>
+            <div class="section-kicker">Wyniki</div>
             <h2>Segmentacja i korekta</h2>
             <p id="source" class="muted"></p>
             <div id="stats" class="stats"></div>
@@ -697,15 +705,15 @@
                 aria-describedby="result-hint"></div>
         </section>
         <section id="metoda" class="panel">
-            <div class="section-kicker">03 · Metodologia</div>
+            <div class="section-kicker">Metodologia</div>
             <h2>Zasady segmentacji</h2>
             <div class="method-grid">
                 <div>
                     <h3>Definicja operacyjna</h3>
                     <p>
-                        Syntagma jest tu rozumiana jako ciągła, rozłączna grupa składniowa, również jednowyrazowa.
-                        To robocza operacjonalizacja, nie uniwersalna definicja syntagmy. Zdania oznaczają segmenty
-                        parsera, nie każde zdanie składowe wypowiedzenia złożonego.
+                        Syntagma jest tu traktowana jako ciągła, rozłączna grupa składniowa, także jednowyrazowa.
+                        To robocza operacjonalizacja. Zdania z kolei oznaczają segmenty
+                        parsera, a nie zdania składowe wypowiedzenia złożonego.
                     </p>
                     <h3>Reguły</h3>
                     <p>
@@ -719,7 +727,7 @@
                     <h3>Jednostki i miary</h3>
                     <p>
                         Grupy nominalne (NP), werbalne (VP), przyimkowe (PP), adwerbialne (ADVP), adiektywne (ADJP)
-                        i inne. Spójniki i nierozpoznane elementy są wliczane jako „inne”. Interpunkcja jest
+                        i inne. Spójniki i nierozpoznane elementy trafiają do „innych”. Interpunkcja jest
                         wyłączona z liczników. Tokeny parsera nie zawsze odpowiadają słowom ortograficznym.
                     </p>
                     <h3>Ograniczenia</h3>
@@ -727,25 +735,22 @@
                         Nie określono trafności segmentacji. Złożone koordynacje, elipsy, wielowyrazowe jednostki,
                         klityki i błędy parsera mogą wymagać korekty. Odczyt wyników CoNLL-U pomija wiersze
                         złożonych tokenów i węzły puste; rekonstrukcja odstępów może różnić się od oryginału. Wyniki
-                        należy weryfikować ręcznie, szczególnie w badaniach tekstów literackich i historycznych.
+                        należy weryfikować ręcznie, szczególnie w przypadku tekstów artystycznych czy archaicznych.
                     </p>
                 </div>
             </div>
         </section>
         <section id="o-narzedziu" class="panel about">
-            <div class="section-kicker">04 · O narzędziu</div>
+            <div class="section-kicker">O narzędziu</div>
             <h3>Integracja z API UDPipe</h3>
             <p>
                 Niniejsze narzędzie to prosty interfejs integrujący istniejące
-                technologie przetwarzania języka naturalnego (NLP) na potrzeby cyfrowej analizy literatury. Analiza
+                technologie przetwarzania języka naturalnego (NLP). Analiza
                 składniowa opiera się w całości na zewnętrznej usłudze UDPipe (API). Wyniki analizy zależnościowej są
                 następnie przekształcane za pomocą reguł grupowania w płaską segmentację syntagmatyczną.
             </p>
             <p>
-                Niniejszy interfejs nie stanowi niezależnego parsera składniowego ani nowego modelu językowego. Jego
-                założeniem
-                jest wykorzystanie już istniejącej technologii (UDPipe), a następnie dostosowanie formatu otrzymanych
-                wyników analizy do wymagań rozwijanego przeze mnie narzędzia <a
+                Otrzymane wyniki (wyeksportowane do XLSX) możesz użyć jako materiał wejściowy do narzędzia <a
                     href="https://monwldsk.github.io/profil-foniczny-zdania/">Profil foniczny
                     ośrodków sylabicznych w obrębie zdania ↗</a>.
             </p>
@@ -763,21 +768,14 @@
                 Straka, Milan; Straková, Jana (2017).
                 <a href="https://aclanthology.org/K17-3009/" target="_blank" rel="noopener noreferrer">Tokenizing, POS
                     Tagging, Lemmatizing and Parsing UD 2.0 with UDPipe</a>. Dane wynikowe zapisują nazwę modelu, jeśli
-                jest dostępna. Przy publikacji wyników należy podać
-                konkretny model, wersję, reguły i sposób ręcznej weryfikacji.
-            </p>
-            <h3>Dokumentowanie analizy</h3>
-            <p class="citation">
-                W opisie badań należy wskazać wykorzystany parser UDPipe, model i jego wersję, schemat anotacji
-                Universal Dependencies, wersję interfejsu Syntagmy (0.2), zasady grupowania oraz zakres ręcznej
-                korekty. Należy odwołać się do publikacji i dokumentacji użytych zewnętrznych technologii.
+                jest dostępna.
             </p>
             <h3>Dostęp online i eksport wyników</h3>
             <p>
                 Analiza działa wyłącznie przez API UDPipe i wymaga dostępności zewnętrznego serwera. Projekty JSON
                 zapisane w tym interfejsie można ponownie wczytać bez wykonywania nowej analizy. Eksport XLSX
-                zawiera dwa arkusze: Zdania (jedno zdanie w wierszu) i Syntagmy (jedna syntagma w wierszu). Eksport
-                uwzględnia ręczne korekty; surowy CoNLL-U ich nie uwzględnia.
+                zawiera dwa arkusze: Zdania (z listą zdań) i Syntagmy (lista syntagm). Eksport
+                uwzględnia ręczne korekty, surowy CoNLL-U ich nie uwzględnia.
             </p>
         </section>
         <footer>
