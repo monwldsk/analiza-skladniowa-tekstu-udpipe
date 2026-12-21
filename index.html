@@ -518,10 +518,15 @@
         }
 
         @media (max-width: 900px) {
-
+            .hero {
+                grid-template-columns: minmax(0, 1fr);
+                gap: 20px;
+            }
 
             .hero-visual {
-                max-width: 560px;
+                width: min(100%, 560px);
+                justify-self: center;
+                padding: 0;
             }
 
             .method-grid {
@@ -558,10 +563,6 @@
 
             .stats {
                 grid-template-columns: repeat(2, minmax(0, 1fr));
-            }
-
-            .hero-visual {
-                padding: 14px;
             }
         }
 
